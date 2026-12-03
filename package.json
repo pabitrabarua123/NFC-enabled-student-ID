@@ -1,0 +1,55 @@
+{
+  "name": "campus-id",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0"
+  },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:migrate": "prisma migrate deploy",
+    "setup:demo": "tsx scripts/setup-demo.ts",
+    "worker": "tsx scripts/worker.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "dev:demo": "node scripts/demo/start.mjs",
+    "setup:school-admin": "tsx scripts/setup-school-admin.ts",
+    "setup:super-admin": "tsx scripts/setup-super-admin.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5",
+    "@prisma/adapter-pg": "^7",
+    "@prisma/client": "^7",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2",
+    "dotenv": "^17",
+    "fflate": "0.8.2",
+    "lucide-react": "^1.83.0",
+    "next": "^16",
+    "nodemailer": "^8",
+    "react": "^19",
+    "react-dom": "^19",
+    "sharp": "^0.34",
+    "stripe": "^23.2.0",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/nodemailer": "^8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "embedded-postgres": "17.12.0-beta.19",
+    "eslint": "^9",
+    "eslint-config-next": "^16",
+    "prisma": "^7",
+    "tailwindcss": "^4",
+    "tsx": "^4",
+    "typescript": "^5.9"
+  }
+}

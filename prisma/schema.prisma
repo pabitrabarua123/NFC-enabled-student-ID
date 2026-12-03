@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["student_id"]
+}
+
+enum StaffRole {
+  SCHOOL_ADMIN
+  DEPARTMENT_ADMIN
+  SECURITY_GUARD
+
+  @@schema("student_id")
+}
+
+enum SchoolAuditAction {
+  EDIT_STUDENT
+  INVITE_STAFF
+  PUBLISH_TEMPLATE
+  CREATE_SCHOOL
+  EDIT_SCHOOL
+  EDIT_DEPARTMENT
+  MARK_PRINTED
+  ASSIGN_UID
+  CORRECT_UID
+  MARK_PICKUP
+  REVOKE_CARD
+  ACTIVATE_CARD
+  REQUEST_REPLACEMENT
+  APPROVE_REPLACEMENT
+  DECLINE_REPLACEMENT
+
+  @@schema("student_id")
+}
+
+model PlatformAdmin {
+  id         String    @id @default(uuid()) @db.Uuid
+  email      String    @unique
+  authUserId String?   @unique @db.Uuid
+  invitedAt  DateTime?
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@schema("student_id")
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  CONFIRMED
+  PAID
+
+  @@schema("student_id")
+}
+
+enum CardStatus {
+  PAID
+  PRINTED
+  UID_ASSIGNED
+  AWAITING_PICKUP
+  ACTIVATED
+  REVOKED
+
+  @@schema("student_id")
+}
+
+enum ReplacementStatus {
+  PENDING
+  APPROVED
+  DECLINED
+
+  @@schema("student_id")
+}
+
+enum JobKind {
+  RENDER_CARD
+  SEND_PAYMENT_EMAIL
+
+  @@schema("student_id")
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+
+  @@schema("student_id")
+}
+
+model School {
+  id          String            @id @default(uuid()) @db.Uuid
+  slug        String            @unique
+  name        String
+  feeAmount   Int
+  feeCurrency String            @db.VarChar(3)
+  active      Boolean           @default(true)
+  departments Department[]
+  students    Student[]
+  templates   CardTemplate[]
+  staff       StaffMembership[]
+  audit       SchoolAudit[]
+
+  @@schema("student_id")
+}
+
+model Department {
+  id       String            @id @default(uuid()) @db.Uuid
+  schoolId String            @db.Uuid
+  name     String
+  school   School            @relation(fields: [schoolId], references: [id])
+  students Student[]
+  staff    StaffMembership[]
+
+  @@unique([schoolId, name])
+  @@unique([schoolId, id])
+  @@schema("student_id")
+}
+
+model CardTemplate {
+  id          String      @id @default(uuid()) @db.Uuid
+  schoolId    String      @db.Uuid
+  version     Int
+  layout      Json
+  artworkKey  String?
+  publishedAt DateTime?
+  school      School      @relation(fields: [schoolId], references: [id])
+  students    Student[]
+  issues      CardIssue[]
+
+  @@unique([schoolId, version])
+  @@schema("student_id")
+}
+
+model Student {
+  id                  String               @id @default(uuid()) @db.Uuid
+  schoolId            String               @db.Uuid
+  userId              String               @db.Uuid
+  email               String
+  departmentId        String               @db.Uuid
+  fullName            String
+  registrationNumber  String
+  photoKey            String?
+  signatureKey        String?
+  templateId          String?              @db.Uuid
+  status              RegistrationStatus   @default(REGISTERED)
+  revision            Int                  @default(0)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  school              School               @relation(fields: [schoolId], references: [id])
+  department          Department           @relation(fields: [schoolId, departmentId], references: [schoolId, id])
+  template            CardTemplate?        @relation(fields: [templateId], references: [id])
+  payment             Payment?
+  issues              CardIssue[]
+  replacementRequests ReplacementRequest[]
+
+  @@unique([schoolId, userId])
+  @@unique([schoolId, registrationNumber])
+  @@schema("student_id")
+}
+
+model Payment {
+  id              String        @id @default(uuid()) @db.Uuid
+  studentId       String        @unique @db.Uuid
+  amount          Int
+  currency        String        @db.VarChar(3)
+  attempt         Int           @default(0)
+  stripeSessionId String?       @unique
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  student         Student       @relation(fields: [studentId], references: [id])
+  events          StripeEvent[]
+  jobs            Job[]
+
+  @@schema("student_id")
+}
+
+model StripeEvent {
+  id        String   @id
+  paymentId String   @db.Uuid
+  createdAt DateTime @default(now())
+  payment   Payment  @relation(fields: [paymentId], references: [id])
+
+  @@schema("student_id")
+}
+
+model CardIssue {
+  id                  String               @id @default(uuid()) @db.Uuid
+  studentId           String               @db.Uuid
+  templateId          String               @db.Uuid
+  issueNumber         Int                  @default(1)
+  status              CardStatus           @default(PAID)
+  snapshot            Json
+  printKey            String?
+  lifecycleRevision   Int                  @default(0)
+  expiresOn           DateTime?            @db.Date
+  activatedAt         DateTime?
+  revokedAt           DateTime?
+  revocationReason    String?
+  renderVersion       Int                  @default(0)
+  uid                 String?              @unique @db.VarChar(10)
+  createdAt           DateTime             @default(now())
+  student             Student              @relation(fields: [studentId], references: [id])
+  template            CardTemplate         @relation(fields: [templateId], references: [id])
+  jobs                Job[]
+  replacementRequests ReplacementRequest[] @relation("OriginalIssue")
+  replacementFor      ReplacementRequest?  @relation("ReplacementIssue")
+
+  @@unique([studentId, issueNumber])
+  @@schema("student_id")
+}
+
+model ReplacementRequest {
+  id                 String            @id @default(uuid()) @db.Uuid
+  studentId          String            @db.Uuid
+  originalIssueId    String            @db.Uuid
+  replacementIssueId String?           @unique @db.Uuid
+  status             ReplacementStatus @default(PENDING)
+  reason             String
+  decisionNote       String?
+  reviewedBy         String?           @db.Uuid
+  reviewedAt         DateTime?
+  createdAt          DateTime          @default(now())
+  student            Student           @relation(fields: [studentId], references: [id])
+  originalIssue      CardIssue         @relation("OriginalIssue", fields: [originalIssueId], references: [id])
+  replacementIssue   CardIssue?        @relation("ReplacementIssue", fields: [replacementIssueId], references: [id])
+
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+  @@index([originalIssueId])
+  @@schema("student_id")
+}
+
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  paymentId   String    @db.Uuid
+  cardIssueId String    @db.Uuid
+  kind        JobKind
+  status      JobStatus @default(PENDING)
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  leaseUntil  DateTime?
+  leaseToken  String?   @db.Uuid
+  lastError   String?
+  payment     Payment   @relation(fields: [paymentId], references: [id])
+  cardIssue   CardIssue @relation(fields: [cardIssueId], references: [id])
+
+  @@unique([cardIssueId, kind])
+  @@index([status, availableAt])
+  @@schema("student_id")
+}
+
+model StaffMembership {
+  id           String      @id @default(uuid()) @db.Uuid
+  schoolId     String      @db.Uuid
+  email        String
+  role         StaffRole
+  departmentId String?     @db.Uuid
+  authUserId   String?     @db.Uuid
+  invitedAt    DateTime?
+  acceptedAt   DateTime?
+  createdAt    DateTime    @default(now())
+  school       School      @relation(fields: [schoolId], references: [id])
+  department   Department? @relation(fields: [schoolId, departmentId], references: [schoolId, id])
+
+  @@unique([schoolId, email])
+  @@unique([schoolId, authUserId])
+  @@schema("student_id")
+}
+
+model SchoolAudit {
+  id          String            @id @default(uuid()) @db.Uuid
+  schoolId    String            @db.Uuid
+  actorUserId String            @db.Uuid
+  action      SchoolAuditAction
+  subjectId   String            @db.Uuid
+  detail      Json?
+  createdAt   DateTime          @default(now())
+  school      School            @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, createdAt])
+  @@schema("student_id")
+}
