@@ -24,18 +24,15 @@ export default async function AcceptStaffInvite({ params, searchParams }: {
   if (!account) redirect(`/admin/${slug}/signin?link=expired`);
   const membership = await claimStaffMembership(school.id, account);
   if (!membership) redirect(`/admin/${slug}/signin?link=no-access`);
-  const ready = query.ready === "1";
-  if (ready && membership.role !== "SECURITY_GUARD") redirect(staffHome(slug, membership.role));
+  if (query.ready === "1") redirect(staffHome(slug, membership.role));
 
   return (
     <Portal school={school.name} slug={slug} signedIn staff>
       <section className="panel single-panel auth-panel">
         <div className="step-icon"><BadgeCheck size={21} aria-hidden /></div>
-        <h1>{ready ? "Staff account ready" : "Set your staff password"}</h1>
+        <h1>Set your staff password</h1>
         <p>{account.email} · {roleLabels[membership.role]}{membership.department ? ` · ${membership.department.name}` : ""}</p>
-        {ready ? (
-          <p>Your Security Guard role is assigned. Guard verification opens in Module 5.</p>
-        ) : <AdminAuthForm slug={slug} mode="accept" />}
+        <AdminAuthForm slug={slug} mode="accept" />
       </section>
     </Portal>
   );

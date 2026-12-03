@@ -1,6 +1,6 @@
 # Campus ID
 
-Module 1 covers student registration and payment. Module 2 adds the School Admin dashboard for student records, staff invitations, card design, and printing. Module 3 covers platform administration and card issuance. Module 4 adds Department Admin activation and card replacement. See [PROJECT_PLAN.md](PROJECT_PLAN.md) for all five modules.
+Module 1 covers student registration and payment. Module 2 adds the School Admin dashboard for student records, staff invitations, card design, and printing. Module 3 covers platform administration and card issuance. Module 4 adds Department Admin activation and card replacement. Module 5 adds Security Guard verification and Android NFC scanning. See [PROJECT_PLAN.md](PROJECT_PLAN.md) for all five modules.
 
 ## Try the student portal on localhost
 
@@ -77,7 +77,7 @@ The app validates the Supabase token and redirects to the student portal. Studen
 
 Start `npm run dev:demo` and open the URL printed in the terminal. Choose **Open demo inbox** and open the invitation for `school-admin@example.com` to set the Demo Academy admin password. The inbox also has an invitation for `west-admin@example.com` at West Academy. Use separate browser profiles or private windows to test both schools.
 
-From the demo application's header, choose **School Admin** to return to staff sign-in. Department Admins can accept an invitation, set a password, and use Card activation. Security Guards can set a password after accepting their invitation. Guard verification arrives in Module 5.
+From the demo application's header, choose **School Admin** to return to staff sign-in. Department Admins can accept an invitation, set a password, and use Card activation. Security Guards can accept an invitation, set a password, and use the school’s verification portal.
 
 ### Existing Supabase development setup
 
@@ -163,6 +163,34 @@ In the School Admin dashboard, open **Staff** and send a **Department Admin** in
 4. As the student, request a replacement. The old card stays in its current state while the request is pending. A declined request includes the reviewer's reason and leaves that card's status intact.
 5. Approve a pending request as Super Admin. The old issue becomes **Revoked**, its UID stays reserved, and the replacement enters the existing print queue with the original payment. The student can see the decision and the new issue number.
 6. Mark the replacement printed, verify that the original UID is rejected, assign a different UID, and mark it awaiting pickup. Activate the new card as the Department Admin for the student's current department.
+
+## Module 5 guard verification and Android NFC
+
+### Local demo and Supabase development
+
+Use `npm run dev:demo` for an isolated run with sample data. The demo inbox includes `guard@example.com` for Demo Academy and `west-guard@example.com` for West Academy. Guard invitations and regular staff sign-in open `/guard/<school-slug>`.
+
+To run Modules 4 and 5 against your configured Supabase development database, apply the migrations and then restart the app and worker.
+
+```powershell
+npm run db:migrate
+```
+
+A School Admin invites guards from **Staff** and reviews checks in **Verification log**. Each check records UTC time, school, guard, method, and outcome. Previously issued cards can be verified manually as soon as the migration is applied.
+
+### Bind a physical card for NFC
+
+1. On compatible Android Chrome over HTTPS, open the card in **Super Admin → Cards and printing**. Enter the 10-digit factory UID with its leading zeros.
+2. Tap **Read NFC serial** and hold the physical card near the phone. Save the serial that Chrome reports for that specific card. You can also paste a serial already read from the card. The app does not write to the card or convert a hex serial into a decimal UID.
+3. Mark the card awaiting pickup and have the Department Admin activate it. If identifiers are corrected on an activated card, verify the cardholder and activate it again before gate entry. A UID correction clears the previous serial unless a different serial is supplied with the correction. To rebind the same serial after a UID correction, save the UID first and then save the serial.
+4. On the guard page, tap **Scan NFC**, allow the prompt, and present the card. Manual UID verification remains available if the phone or card cannot expose a stable Web NFC serial. [Chrome Web NFC requirements](https://developer.chrome.com/docs/capabilities/nfc)
+
+### Modules 4 and 5 acceptance checklist
+
+- Look up the new UID from the correct guard portal before activation and check **Awaiting Pickup**. Activate it using the [Module 4 checklist](#module-4-acceptance-checklist). Verify it again and check **Active**, the portrait, and the printed student details.
+- Check a past expiry, a revoked original UID after replacement, a malformed or unknown UID, and the same card from the other school. Expect **Expired**, **Revoked**, and **Invalid UID** for the last two. Only **Active** is eligible for entry, subject to the portrait comparison.
+- Confirm that the School Admin’s log shows manual and NFC attempts and excludes the other school’s results. Check that results display properly on desktop and mobile.
+- On HTTPS staging, use production card samples on Android Chrome. Test a successful scan, denied permission, an incompatible card, and manual entry. For a replacement card, bind its own serial and confirm the original serial still reports **Revoked**.
 
 ## Checks
 

@@ -34,6 +34,10 @@ try {
     const demos = slug === "demo-academy"
       ? [{ department: "Engineering", email: "department-admin@example.com" }, { department: "Science", email: "science-admin@example.com" }]
       : [{ department: "Engineering", email: "west-department@example.com" }];
+    const guard = await inviteStaffAccount({
+      school, role: "SECURITY_GUARD", email: slug === "demo-academy" ? "guard@example.com" : "west-guard@example.com",
+    });
+    if (guard.error) throw new Error(guard.error);
     for (const demo of demos) {
       const department = await db().department.findUniqueOrThrow({ where: { schoolId_name: { schoolId: school.id, name: demo.department } } });
       const result = await inviteStaffAccount({ school, role: "DEPARTMENT_ADMIN", email: demo.email, departmentId: department.id });

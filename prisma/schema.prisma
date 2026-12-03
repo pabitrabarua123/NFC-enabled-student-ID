@@ -74,6 +74,23 @@ enum ReplacementStatus {
   @@schema("student_id")
 }
 
+enum VerificationMethod {
+  MANUAL
+  NFC
+
+  @@schema("student_id")
+}
+
+enum VerificationOutcome {
+  ACTIVE
+  AWAITING_PICKUP
+  EXPIRED
+  REVOKED
+  INVALID_UID
+
+  @@schema("student_id")
+}
+
 enum JobKind {
   RENDER_CARD
   SEND_PAYMENT_EMAIL
@@ -91,17 +108,18 @@ enum JobStatus {
 }
 
 model School {
-  id          String            @id @default(uuid()) @db.Uuid
-  slug        String            @unique
-  name        String
-  feeAmount   Int
-  feeCurrency String            @db.VarChar(3)
-  active      Boolean           @default(true)
-  departments Department[]
-  students    Student[]
-  templates   CardTemplate[]
-  staff       StaffMembership[]
-  audit       SchoolAudit[]
+  id            String             @id @default(uuid()) @db.Uuid
+  slug          String             @unique
+  name          String
+  feeAmount     Int
+  feeCurrency   String             @db.VarChar(3)
+  active        Boolean            @default(true)
+  departments   Department[]
+  students      Student[]
+  templates     CardTemplate[]
+  staff         StaffMembership[]
+  audit         SchoolAudit[]
+  verifications CardVerification[]
 
   @@schema("student_id")
 }
@@ -201,12 +219,14 @@ model CardIssue {
   revocationReason    String?
   renderVersion       Int                  @default(0)
   uid                 String?              @unique @db.VarChar(10)
+  nfcSerial           String?              @unique @db.VarChar(64)
   createdAt           DateTime             @default(now())
   student             Student              @relation(fields: [studentId], references: [id])
   template            CardTemplate         @relation(fields: [templateId], references: [id])
   jobs                Job[]
   replacementRequests ReplacementRequest[] @relation("OriginalIssue")
   replacementFor      ReplacementRequest?  @relation("ReplacementIssue")
+  verifications       CardVerification[]
 
   @@unique([studentId, issueNumber])
   @@schema("student_id")
@@ -230,6 +250,24 @@ model ReplacementRequest {
   @@index([studentId, createdAt])
   @@index([status, createdAt])
   @@index([originalIssueId])
+  @@schema("student_id")
+}
+
+model CardVerification {
+  id          String              @id @default(uuid()) @db.Uuid
+  schoolId    String              @db.Uuid
+  guardUserId String              @db.Uuid
+  guardEmail  String
+  cardIssueId String?             @db.Uuid
+  uid         String?             @db.VarChar(10)
+  method      VerificationMethod
+  outcome     VerificationOutcome
+  checkedAt   DateTime            @default(now())
+  school      School              @relation(fields: [schoolId], references: [id])
+  cardIssue   CardIssue?          @relation(fields: [cardIssueId], references: [id])
+
+  @@index([schoolId, checkedAt])
+  @@index([cardIssueId])
   @@schema("student_id")
 }
 

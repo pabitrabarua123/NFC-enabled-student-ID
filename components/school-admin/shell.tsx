@@ -1,4 +1,4 @@
-import { BadgeCheck, Images, Printer, UsersRound } from "lucide-react";
+import { BadgeCheck, Images, ListChecks, Printer, UsersRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Portal } from "@/components/shell";
@@ -8,11 +8,12 @@ const sections = [
   { path: "design", label: "Card design", icon: Images },
   { path: "staff", label: "Staff", icon: BadgeCheck },
   { path: "print", label: "Print queue", icon: Printer },
-];
+  { path: "verifications", label: "Verification log", icon: ListChecks },
+] as const;
 
 export function SchoolAdminShell({ school, section, children }: {
   school: { slug: string; name: string };
-  section: "" | "design" | "staff" | "print";
+  section: (typeof sections)[number]["path"];
   children: ReactNode;
 }) {
   const base = `/admin/${school.slug}`;

@@ -7,7 +7,7 @@ type Account = { id: string; email: string };
 export function staffHome(slug: string, role: StaffRole) {
   if (role === "SCHOOL_ADMIN") return `/admin/${slug}`;
   if (role === "DEPARTMENT_ADMIN") return `/department/${slug}`;
-  return `/admin/${slug}/accept?ready=1`;
+  return `/guard/${slug}`;
 }
 
 export async function claimStaffMembership(schoolId: string, account: Account, role?: StaffRole) {

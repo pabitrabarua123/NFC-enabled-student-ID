@@ -12,13 +12,14 @@ import { requirePlatformAdmin } from "@/lib/platform-admin";
 const historyActions = {
   MARK_PRINTED: "Marked printed",
   ASSIGN_UID: "UID assigned",
-  CORRECT_UID: "UID or expiry updated",
+  CORRECT_UID: "UID, NFC serial, or expiry updated",
   MARK_PICKUP: "Marked awaiting pickup",
   REVOKE_CARD: "Revoked",
   ACTIVATE_CARD: "Activated at pickup",
 };
 const historyDetail = z.object({
   previousUid: z.string().nullable().optional(), uid: z.string().nullable().optional(), reason: z.string().optional(),
+  previousNfcSerial: z.string().nullable().optional(), nfcSerial: z.string().nullable().optional(),
 });
 
 export default async function PlatformCard({ params, searchParams }: {
@@ -69,6 +70,7 @@ export default async function PlatformCard({ params, searchParams }: {
             <div><dt>Department</dt><dd>{card.department}</dd></div>
             <div><dt>Template</dt><dd>Version {issue.template.version}</dd></div>
             <div><dt>NFC UID</dt><dd>{issue.uid ?? "Unassigned"}</dd></div>
+            <div><dt>Web NFC serial</dt><dd className="font-mono">{issue.nfcSerial ?? "Unbound"}</dd></div>
             <div><dt>Expiry date</dt><dd>{expiry ?? "No expiry set"}</dd></div>
             {issue.activatedAt && <div><dt>Activated (UTC)</dt><dd>{issue.activatedAt.toISOString().slice(0, 16).replace("T", " ")}</dd></div>}
             {issue.revocationReason && <div><dt>Revocation reason</dt><dd>{issue.revocationReason}</dd></div>}
@@ -86,8 +88,9 @@ export default async function PlatformCard({ params, searchParams }: {
         </section>}
 
         {printed && <section className="panel form-panel">
-          <h2>{issue.uid ? "Correct UID or expiry" : "Assign factory UID"}</h2>
-          <CardTransitionForm key={issue.lifecycleRevision} {...props} intent="uid" uid={issue.uid ?? undefined} expiry={expiry} />
+          <h2>{issue.uid ? "Correct UID, NFC serial, or expiry" : "Assign factory UID"}</h2>
+          <CardTransitionForm key={`${id}:${issue.lifecycleRevision}`} {...props} intent="uid" uid={issue.uid ?? undefined}
+            expiry={expiry} nfcSerial={issue.nfcSerial ?? undefined} />
         </section>}
         {issue.status === "UID_ASSIGNED" && <section className="panel form-panel">
           <h2>School handoff</h2><p>Use this after handing the printed card to the school for pickup.</p>
@@ -110,7 +113,10 @@ export default async function PlatformCard({ params, searchParams }: {
                 <td>{historyActions[row.action as keyof typeof historyActions]}</td>
                 <td>{(row.action === "ACTIVATE_CARD" ? staff : admins).find((actor) => actor.authUserId === row.actorUserId)?.email ?? row.actorUserId}</td>
                 <td>{row.createdAt.toISOString().slice(0, 16).replace("T", " ")}</td>
-                <td>{values?.reason || (values?.uid ? [values.previousUid, values.uid].filter(Boolean).join(" → ") : "—")}</td>
+                <td>
+                  {values?.reason || (values?.uid ? [values.previousUid, values.uid].filter(Boolean).join(" → ") : "—")}
+                  {values?.nfcSerial !== undefined && <small>Web NFC serial {values.previousNfcSerial || "unbound"} → {values.nfcSerial || "unbound"}</small>}
+                </td>
               </tr>;
             })}</tbody>
           </table>

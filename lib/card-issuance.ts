@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { CardStatus, SchoolAuditAction } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
+import { normalizeNfcSerial } from "@/lib/nfc-serial";
 import { cardUid } from "@/lib/validation";
 
 export const cardStatusLabels: Record<CardStatus, string> = {
@@ -46,6 +47,7 @@ export async function updateCardIssuance(id: string, actorUserId: string, form: 
   let data: Prisma.CardIssueUpdateManyMutationInput;
   let action: SchoolAuditAction;
   let detail: Prisma.InputJsonObject | undefined;
+  let newNfcSerial: string | null = null;
   switch (intent) {
     case "print":
       if (issue.status !== "PAID" || !issue.printKey) return { error: "A print-ready card image is required before marking the card printed." };
@@ -66,15 +68,27 @@ export async function updateCardIssuance(id: string, actorUserId: string, form: 
         if (date !== previous && date < new Date().toISOString().slice(0, 10)) return { error: "Choose today or a future expiry date." };
       }
 
-      const changed = issue.uid !== parsedUid.data;
+      const input = form.get("nfcSerial");
+      if (input !== null && typeof input !== "string") return { error: "Enter the serial shown by the NFC reader." };
+      const serial = input?.trim() ? normalizeNfcSerial(input) : null;
+      if (input?.trim() && !serial) return { error: "Enter the NFC serial as pairs of hex digits, such as 04:A1:02:B3." };
+
+      const uidChanged = issue.uid !== parsedUid.data;
+      newNfcSerial = input === null ? issue.nfcSerial : serial;
+      if (uidChanged && newNfcSerial === issue.nfcSerial) newNfcSerial = null;
+      const recheck = issue.status === "ACTIVATED" && (uidChanged || newNfcSerial !== issue.nfcSerial);
       action = issue.uid ? "CORRECT_UID" : "ASSIGN_UID";
       data = {
         uid: parsedUid.data,
+        nfcSerial: newNfcSerial,
         expiresOn,
-        status: issue.status === "PRINTED" ? "UID_ASSIGNED" : issue.status === "ACTIVATED" && changed ? "AWAITING_PICKUP" : issue.status,
-        ...(issue.status === "ACTIVATED" && changed && { activatedAt: null }),
+        status: issue.status === "PRINTED" ? "UID_ASSIGNED" : recheck ? "AWAITING_PICKUP" : issue.status,
+        ...(recheck && { activatedAt: null }),
       };
-      detail = { previousUid: issue.uid, uid: parsedUid.data, expiresOn: expiresOn?.toISOString() ?? null };
+      detail = {
+        previousUid: issue.uid, uid: parsedUid.data, expiresOn: expiresOn?.toISOString() ?? null,
+        ...(newNfcSerial !== issue.nfcSerial && { previousNfcSerial: issue.nfcSerial, nfcSerial: newNfcSerial }),
+      };
       break;
     }
     case "pickup":
@@ -111,6 +125,10 @@ export async function updateCardIssuance(id: string, actorUserId: string, form: 
   } catch (error) {
     if (error instanceof CardChanged) return { error: "This card changed. Reload the page before updating it." };
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      if (newNfcSerial) {
+        const bound = await db().cardIssue.findUnique({ where: { nfcSerial: newNfcSerial }, select: { id: true } });
+        if (bound && bound.id !== id) return { error: "That NFC serial is already assigned to another card." };
+      }
       return { error: "That UID is already assigned to another card." };
     }
     throw error;
