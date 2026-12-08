@@ -1,21 +1,37 @@
 import { GraduationCap, Radio, ScanLine, ShieldCheck, UserRound } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutPlatform } from "@/app/platform/actions";
 import { signOutStaff } from "@/app/admin/[slug]/actions";
 import { signOut } from "@/app/s/[slug]/actions";
+import { SiteNavigation } from "@/components/site-navigation";
 import { appConfigured, localDemoService } from "@/lib/env";
 
-type PortalAccount = { school?: string; slug?: string; signedIn?: boolean; staff?: boolean; platform?: boolean };
+type PortalAccount = { school?: string; slug?: string; signedIn?: boolean; staff?: boolean; platform?: boolean; marketing?: boolean };
 
-export function Header({ school, slug, signedIn, staff, platform }: PortalAccount) {
+const siteLinks = [
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#students", label: "For students" },
+  { href: "/#schools", label: "For schools" },
+  { href: "/#faq", label: "FAQ" },
+] as const;
+
+function Brand() {
+  return (
+    <Link href="/" className="brand" aria-label="Campus ID home">
+      <Image src="/brand/campus-id.webp" alt="Campus ID" width={174} height={35} unoptimized />
+    </Link>
+  );
+}
+
+export function Header({ school, slug, signedIn, staff, platform, marketing }: PortalAccount) {
   return (
     <header className="topbar">
-      <div className="site-width topbar-inner">
-        <Link href="/" className="brand">
-          <span className="brand-icon"><ScanLine size={20} strokeWidth={2.3} aria-hidden /></span>
-          <span>Campus<span className="brand-id"> ID</span></span>
-        </Link>
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <div className={marketing ? "campus-width topbar-inner topbar-public" : "site-width topbar-inner"}>
+        <Brand />
+        {marketing && <SiteNavigation links={siteLinks} />}
         {school && <span className="topbar-school">{school}</span>}
         {signedIn && platform ? (
           <form action={signOutPlatform} className="topbar-action">
@@ -26,7 +42,7 @@ export function Header({ school, slug, signedIn, staff, platform }: PortalAccoun
             <button className="button button-small button-outline" type="submit">Sign out</button>
           </form>
         ) : appConfigured() && (
-          <Link href={platform ? "/platform/signin" : slug ? `/${staff ? "admin" : "s"}/${slug}/signin` : "/s/demo-academy/signin"} className="button button-small button-outline topbar-action">
+          <Link href={platform ? "/platform/signin" : slug ? `/${staff ? "admin" : "s"}/${slug}/signin` : "/portals?mode=signin"} className="button button-small button-outline topbar-action">
             Sign in
           </Link>
         )}
@@ -35,11 +51,47 @@ export function Header({ school, slug, signedIn, staff, platform }: PortalAccoun
   );
 }
 
-export function Portal({ school, slug, signedIn, staff, platform, children }: PortalAccount & { children: ReactNode }) {
+function SiteFooter({ slug, signedIn, staff, platform, marketing }: PortalAccount) {
+  const student = slug ? `/s/${slug}` : null;
+  const sections = [
+    { title: "Explore", links: [siteLinks[0], siteLinks[3]] },
+    { title: "Students", links: [
+      { href: student ? `${student}/signup` : "/portals", label: "Apply for an ID" },
+      { href: student ? `${student}/${signedIn && !staff ? "status" : "signin"}` : "/portals?mode=signin",
+        label: signedIn && !staff && !platform ? "Card status" : "Student sign-in" },
+    ] },
+    { title: "School staff", links: [
+      { href: "/#schools", label: "School tools" },
+      { href: slug ? `/admin/${slug}/signin` : "/portals?mode=staff", label: "Staff sign-in" },
+      ...(platform ? [{ href: "/platform", label: "Super Admin" }] : []),
+    ] },
+  ];
+
+  return (
+    <footer className="site-footer">
+      <div className={marketing ? "campus-width" : "site-width"}>
+        <div className="site-footer-grid">
+          <div className="site-footer-brand">
+            <Brand />
+            <p>Student ID applications and card verification for schools.</p>
+          </div>
+          {sections.map(({ title, links }) => (
+            <nav key={title} aria-label={`Footer ${title.toLowerCase()}`}>
+              <h2>{title}</h2>
+              <ul>{links.map(({ href, label }) => <li key={href}><Link href={href}>{label}</Link></li>)}</ul>
+            </nav>
+          ))}
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export function Portal({ school, slug, signedIn, staff, platform, marketing, children }: PortalAccount & { children: ReactNode }) {
   const demo = localDemoService();
   return (
     <>
-      <Header school={school} slug={slug} signedIn={signedIn} staff={staff} platform={platform} />
+      <Header school={school} slug={slug} signedIn={signedIn} staff={staff} platform={platform} marketing={marketing} />
       {demo && (
         <div className="demo-banner">
           <div className="site-width">
@@ -52,11 +104,8 @@ export function Portal({ school, slug, signedIn, staff, platform, children }: Po
           </div>
         </div>
       )}
-      <main id="main-content" className="site-width portal">{children}</main>
-      <footer className="site-width footer">
-        <span>Campus ID</span>
-        <span>Student Services</span>
-      </footer>
+      <main id="main-content" className={marketing ? "campus-width campus-main" : "site-width portal"}>{children}</main>
+      <SiteFooter slug={slug} signedIn={signedIn} staff={staff} platform={platform} marketing={marketing} />
     </>
   );
 }
