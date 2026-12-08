@@ -125,11 +125,25 @@ export async function inviteSchoolAdmin(slug: string, _state: State, form: FormD
   const { account } = await requirePlatformAdmin();
   const address = email.safeParse(form.get("email"));
   if (!address.success) return { error: "Enter a valid email address." };
+  return sendSchoolAdminInvite(slug, address.data, account.id);
+}
+
+export async function inviteInquiryContact(id: string, _state: State, form: FormData): Promise<State> {
+  const { account } = await requirePlatformAdmin();
+  const slug = schoolSlug.safeParse(form.get("school"));
+  if (!slug.success) return { error: "Choose the school to send the invitation for." };
+  if (!z.uuid().safeParse(id).success) notFound();
+  const contact = await db().schoolInquiry.findUnique({ where: { id }, select: { email: true } });
+  if (!contact) notFound();
+  return sendSchoolAdminInvite(slug.data, contact.email, account.id);
+}
+
+async function sendSchoolAdminInvite(slug: string, address: string, actorUserId: string): Promise<State> {
   const school = await db().school.findUnique({ where: { slug } });
   if (!school) notFound();
   if (!school.active) return { error: "Enable the school before inviting a School Admin." };
   try {
-    const result = await inviteStaffAccount({ school, email: address.data, role: "SCHOOL_ADMIN", actorUserId: account.id });
+    const result = await inviteStaffAccount({ school, email: address, role: "SCHOOL_ADMIN", actorUserId });
     revalidatePath(`/platform/schools/${slug}`);
     return result;
   } catch {

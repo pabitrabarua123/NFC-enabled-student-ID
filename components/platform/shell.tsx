@@ -1,4 +1,4 @@
-import { Building2, CreditCard, LayoutDashboard, Replace } from "lucide-react";
+import { Building2, CreditCard, Inbox, LayoutDashboard, Replace } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Portal } from "@/components/shell";
@@ -8,6 +8,7 @@ const links = [
   { href: "/platform/schools", label: "Schools", icon: Building2 },
   { href: "/platform/cards", label: "Cards and printing", icon: CreditCard },
   { href: "/platform/replacements", label: "Replacements", icon: Replace },
+  { href: "/platform/inquiries", label: "School inquiries", icon: Inbox },
 ];
 
 export function PlatformShell({ tab, children }: { tab: string; children: ReactNode }) {

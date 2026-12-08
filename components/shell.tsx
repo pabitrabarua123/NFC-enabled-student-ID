@@ -12,9 +12,9 @@ type PortalAccount = { school?: string; slug?: string; signedIn?: boolean; staff
 
 const siteLinks = [
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#students", label: "For students" },
-  { href: "/#schools", label: "For schools" },
+  { href: "/#schools", label: "NFC verification" },
   { href: "/#faq", label: "FAQ" },
+  { href: "/#contact", label: "Contact" },
 ] as const;
 
 function Brand() {
@@ -54,7 +54,7 @@ export function Header({ school, slug, signedIn, staff, platform, marketing }: P
 function SiteFooter({ slug, signedIn, staff, platform, marketing }: PortalAccount) {
   const student = slug ? `/s/${slug}` : null;
   const sections = [
-    { title: "Explore", links: [siteLinks[0], siteLinks[3]] },
+    { title: "Explore", links: [siteLinks[0], siteLinks[2], siteLinks[3]] },
     { title: "Students", links: [
       { href: student ? `${student}/signup` : "/portals", label: "Apply for an ID" },
       { href: student ? `${student}/${signedIn && !staff ? "status" : "signin"}` : "/portals?mode=signin",
@@ -73,7 +73,7 @@ function SiteFooter({ slug, signedIn, staff, platform, marketing }: PortalAccoun
         <div className="site-footer-grid">
           <div className="site-footer-brand">
             <Brand />
-            <p>Student ID applications and card verification for schools.</p>
+            <p>NFC student IDs and campus entry verification for schools.</p>
           </div>
           {sections.map(({ title, links }) => (
             <nav key={title} aria-label={`Footer ${title.toLowerCase()}`}>

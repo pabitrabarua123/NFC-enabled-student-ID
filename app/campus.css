@@ -105,7 +105,7 @@
 }
 
 .campus-hero .button-row { margin-top: 30px; }
-.campus-hero .button, .campus-next .button { padding-inline: 20px; min-height: 51px; }
+.campus-hero .button { padding-inline: 20px; min-height: 51px; }
 .campus-button-lime { background: #d7f86f; color: #17362a; }
 .campus-button-lime:hover { background: #e3ff98; }
 .campus-button-glass { color: white; border-color: #e1f4de8c; background: #11372b60; }
@@ -115,7 +115,7 @@
 .campus-section-heading { margin-bottom: 32px; text-align: center; }
 .campus-section-heading .eyebrow, .campus-feature-copy .eyebrow { margin-bottom: 12px; font-size: .8rem; }
 
-.campus-section-heading h2, .campus-feature h2, .campus-next h2, .portal-finder h1 {
+.campus-section-heading h2, .campus-feature h2, .campus-contact h2, .portal-finder h1 {
   color: #15392d;
   font-size: clamp(2.1rem, 4vw, 3.55rem);
   font-weight: 790;
@@ -161,7 +161,6 @@
 .campus-feature-copy .eyebrow { display: inline-flex; align-items: center; gap: 8px; }
 .campus-feature-copy h2 { max-width: 13ch; text-wrap: initial; }
 .campus-feature-copy > p:not(.eyebrow) { max-width: 47ch; margin-top: 18px; }
-.campus-feature-copy .button { margin-top: 26px; }
 
 .campus-feature-photo { position: relative; overflow: hidden; aspect-ratio: 1.55; border-radius: 22px; background: #dce9df; }
 .campus-feature-photo img { object-fit: cover; }
@@ -189,20 +188,58 @@
 .campus-faq details[open] summary svg { transform: rotate(45deg); }
 .campus-faq details p { padding: 0 20px 19px 0; }
 
-.campus-next {
+.campus-contact {
+  display: grid;
+  grid-template-columns: .8fr 1.2fr;
+  align-items: center;
+  gap: clamp(25px, 5vw, 72px);
+  margin-top: 44px;
+  padding: clamp(26px, 5vw, 64px);
+  border-radius: 25px;
   background: #123a2e;
   color: #edf5eb;
-  border-radius: 25px;
-  padding: clamp(27px, 5vw, 60px);
-  margin-top: 44px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 22px 43px;
 }
-.campus-next h2 { color: white; }
-.campus-next p { margin-top: 11px; }
+.campus-contact h2 { color: white; max-width: 13ch; text-wrap: initial; }
+.campus-contact-copy .eyebrow { color: #d7f86f; }
+.campus-contact-copy > p:last-child { margin-top: 18px; max-width: 38ch; }
+.campus-contact-card {
+  padding: clamp(19px, 3vw, 38px);
+  border-radius: 18px;
+  background: white;
+  color: var(--ink);
+}
+.campus-contact-card h3 { font-size: 1.3rem; font-weight: 780; letter-spacing: -.025em; }
+.school-contact-form { margin-top: 19px; gap: 15px; }
+.school-contact-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.school-contact-trap { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.school-contact-note { color: var(--muted); font-size: .875rem; }
+.school-contact-email { grid-column: 1 / -1; }
+
+.campus-contact-highlight {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: .75fr 1.25fr;
+  align-items: center;
+  gap: clamp(18px, 4vw, 50px);
+  margin-top: 24px;
+  padding: clamp(22px, 3.5vw, 44px);
+  border: 1px solid #c5decb;
+  border-radius: 18px;
+  background: #e7f2e7;
+}
+.campus-contact-highlight h3 {
+  color: #15392d;
+  font-size: clamp(1.4rem, 2.4vw, 2.1rem);
+  font-weight: 790;
+  letter-spacing: -.045em;
+}
+.campus-contact-highlight h3 + p { margin-top: 10px; color: var(--muted); }
+.campus-feature-with-contact { row-gap: 25px; }
+.campus-feature-with-contact .campus-contact-highlight { margin-top: 0; }
+.school-contact-form-compact { margin-top: 0; }
+.school-contact-form-compact .school-contact-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.school-contact-form-compact .school-contact-email { grid-column: auto; }
+.school-contact-form-compact .button { justify-self: start; }
 
 .site-footer { padding-block: clamp(29px, 5vw, 62px); border-top: 1px solid var(--line); background: #eaf1e9; }
 .site-footer-grid { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 20px 32px; }
@@ -222,6 +259,7 @@
 
 @media (max-width: 850px) {
   .site-navigation { display: none; }
+  .campus-contact-highlight { grid-template-columns: 1fr; }
   .topbar-public { grid-template-columns: 1fr auto auto; gap: 12px; min-height: 69px; position: relative; }
   .topbar-public .topbar-action { grid-column: 2; grid-row: 1; margin-left: 0; }
   .mobile-navigation { display: block; grid-column: 3; grid-row: 1; }
@@ -275,12 +313,16 @@
   .campus-feature-inverse .campus-feature-copy { padding-left: 0; }
   .campus-feature-copy h2, .campus-faq h2 { max-width: 17ch; }
   .campus-faq { padding-block: 18px 0; }
-  .campus-next { margin-top: 35px; }
+  .campus-contact { grid-template-columns: 1fr; margin-top: 35px; }
+  .school-contact-form-compact .school-contact-fields { grid-template-columns: 1fr; }
   .site-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-footer-brand { grid-column: 1 / -1; margin-bottom: 5px; }
 }
 
 @media (max-width: 425px) {
+  .school-contact-fields { grid-template-columns: 1fr; }
+  .campus-contact { padding: 23px 16px 16px; }
+  .campus-contact-copy { padding-inline: 7px; }
   .topbar-inner .brand img { width: clamp(100px, 36vw, 145px); }
   .topbar-inner:not(.topbar-public) .brand img { width: clamp(90px, 30vw, 125px); }
   .topbar-inner .topbar-school { overflow-wrap: anywhere; }

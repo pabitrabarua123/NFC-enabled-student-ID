@@ -192,6 +192,12 @@ A School Admin invites guards from **Staff** and reviews checks in **Verificatio
 - Confirm that the School Admin’s log shows manual and NFC attempts and excludes the other school’s results. Check that results display properly on desktop and mobile.
 - On HTTPS staging, use production card samples on Android Chrome. Test a successful scan, denied permission, an incompatible card, and manual entry. For a replacement card, bind its own serial and confirm the original serial still reports **Revoked**.
 
+## School inquiries
+
+The homepage contact form saves the school name, contact name, work email, and optional note. Requests from the same email and school name are kept as one inquiry.
+
+Apply the latest migration with `npm run db:migrate`. Sign in as a Super Admin and open **School inquiries** to read requests. Open an inquiry to follow up by email or choose an active school and send a School Admin invitation. Create the school first if needed.
+
 ## Checks
 
 ```powershell

@@ -6,7 +6,7 @@ import "./campus.css";
 
 export const metadata: Metadata = {
   title: { default: "Campus ID", template: "%s · Campus ID" },
-  description: "Apply for a student ID, track your card to pickup, or sign in to your school’s Campus ID portal.",
+  description: "Campus ID helps schools issue NFC student ID cards, verify students at campus entry, and manage the full card lifecycle.",
   icons: { icon: "/brand/campus-id-icon.png" },
 };
 

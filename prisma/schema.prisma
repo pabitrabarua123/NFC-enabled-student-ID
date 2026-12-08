@@ -47,6 +47,20 @@ model PlatformAdmin {
   @@schema("student_id")
 }
 
+model SchoolInquiry {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolName String   @db.VarChar(100)
+  schoolKey  String   @db.VarChar(100)
+  fullName   String   @db.VarChar(90)
+  email      String   @db.VarChar(254)
+  message    String?  @db.VarChar(1000)
+  createdAt  DateTime @default(now())
+
+  @@unique([email, schoolKey])
+  @@index([createdAt])
+  @@schema("student_id")
+}
+
 enum RegistrationStatus {
   REGISTERED
   CONFIRMED

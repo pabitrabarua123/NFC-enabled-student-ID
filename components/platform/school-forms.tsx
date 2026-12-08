@@ -4,13 +4,14 @@ import { useActionState } from "react";
 import { inviteSchoolAdmin, saveDepartment, savePlatformSchool } from "@/app/platform/actions";
 import { ActionFeedback } from "@/components/action-feedback";
 
-export function SchoolSettingsForm({ school }: {
+export function SchoolSettingsForm({ school, initialName }: {
   school?: { slug: string; name: string; fee: string; currency: string; active: boolean };
+  initialName?: string;
 }) {
   const [state, submit, pending] = useActionState(savePlatformSchool.bind(null, school?.slug ?? ""), {});
   return (
     <form className="form-fields" action={submit} onReset={(event) => event.preventDefault()}>
-      <label className="field"><span>School name</span><input name="name" defaultValue={school?.name} required minLength={2} maxLength={100} /></label>
+      <label className="field"><span>School name</span><input name="name" defaultValue={school?.name ?? initialName} required minLength={2} maxLength={100} /></label>
       {!school && <label className="field"><span>School slug</span><input name="slug" required maxLength={65} placeholder="greenwood-academy" autoCapitalize="none" /><small>The slug appears in registration links.</small></label>}
       <div className="design-dimensions">
         <label className="field"><span>Card fee</span><input name="fee" inputMode="decimal" defaultValue={school?.fee ?? ""} placeholder="5.00" required maxLength={14} /></label>

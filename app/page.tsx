@@ -1,22 +1,35 @@
-import { BookOpen, Camera, CircleCheck, CreditCard, GraduationCap, IdCard, Plus, ShieldCheck } from "lucide-react";
+import { BookOpen, CircleCheck, ClipboardList, IdCard, Plus, ScanLine, School, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Portal } from "@/components/shell";
+import { SchoolContactForm } from "@/components/school-contact-form";
 
 export const dynamic = "force-dynamic";
 
 const steps = [
-  { icon: Camera, title: "Apply online", text: "Verify your email, add your school details, and capture a photo for your ID." },
-  { icon: CreditCard, title: "Preview and pay", text: "Check your card preview and pay your school’s card fee through Stripe." },
-  { icon: IdCard, title: "Pick up your card", text: "Follow your card’s progress and visit your department for pickup and activation." },
+  { icon: ClipboardList, title: "Enroll students", text: "Give students a school-specific portal to submit details, take an ID photo, and pay the card fee you set." },
+  { icon: IdCard, title: "Issue and activate cards", text: "Prepare cards for printing, assign each card’s UID, and have department staff activate it at pickup." },
+  { icon: ScanLine, title: "Verify at campus entry", text: "Guards can scan a bound NFC card or enter its UID to check the student’s portrait and card status." },
 ];
 
 const questions = [
-  { question: "How do I find my school portal?", answer: "Use the registration link from your school. You can also enter your school code on the portal finder. Contact your school’s student services team if you need the link or code." },
-  { question: "What do I need to apply?", answer: "Have your school registration number and a signature image ready. You’ll need access to your email and a camera to take your student ID photo." },
-  { question: "How do I know when my card is ready?", answer: "Sign in to your school’s student portal and check the card status page. Once the card is awaiting pickup, follow your department’s pickup instructions." },
-  { question: "What if I lose my card?", answer: "Sign in to your student portal and request a replacement from the card status page. You can follow the request and see when the new card is ready." },
+  { question: "What do guards need to scan an NFC card?", answer: "Tap verification uses compatible Android Chrome over HTTPS and cards that expose a readable NFC serial. Guards can enter the card’s 10-digit UID manually on other devices." },
+  { question: "How does a school get started?", answer: "Tell us about your school using the contact form. We’ll follow up about your setup. Once your school is configured, an invited School Admin can set up staff access and publish a card design." },
+  { question: "Can our school set its own card fee and design?", answer: "Yes. Each school can have its own fee, registration link, departments, and card design. Students see a card preview before paying." },
+  { question: "What happens when a card is lost?", answer: "Students can request a replacement in their portal. An approved replacement revokes the original card, so it will show as revoked if it is presented at the gate." },
 ];
+
+function ContactHighlight({ id, title, text }: { id: string; title: string; text: string }) {
+  return (
+    <aside className="campus-contact-highlight" aria-labelledby={id}>
+      <div>
+        <h3 id={id}>{title}</h3>
+        <p>{text}</p>
+      </div>
+      <SchoolContactForm compact labelledBy={id} />
+    </aside>
+  );
+}
 
 export default function Home() {
   return (
@@ -27,11 +40,11 @@ export default function Home() {
             fill sizes="(max-width: 760px) 100vw, (max-width: 1320px) calc(100vw - 64px), 1240px" fetchPriority="high" loading="eager" />
         </div>
         <div className="campus-hero-content">
-          <p className="campus-kicker"><GraduationCap size={19} aria-hidden /> Student ID platform</p>
-          <h1 id="home-title">Your student ID,<br /><em>ready for campus.</em></h1>
-          <p>Apply for your card online, preview it before you pay, and check when it’s ready to collect.</p>
+          <p className="campus-kicker"><School size={19} aria-hidden /> Campus identity for schools</p>
+          <h1 id="home-title">NFC student IDs<br /><em>for your school.</em></h1>
+          <p>Issue student ID cards, verify identities at the gate, and manage the entire card process in one platform.</p>
           <div className="button-row">
-            <Link className="button campus-button-lime" href="/portals">Get your student ID</Link>
+            <Link className="button campus-button-lime" href="#contact">Request a school demo</Link>
             <Link className="button campus-button-glass" href="#how-it-works">See how it works</Link>
           </div>
         </div>
@@ -40,7 +53,7 @@ export default function Home() {
       <section id="how-it-works" className="campus-steps campus-section" aria-labelledby="steps-title">
         <div className="campus-section-heading">
           <p className="eyebrow">How it works</p>
-          <h2 id="steps-title">From application to pickup</h2>
+          <h2 id="steps-title">From enrollment to campus entry</h2>
         </div>
         <ol className="campus-step-grid">
           {steps.map(({ icon: Icon, title, text }) => (
@@ -51,6 +64,22 @@ export default function Home() {
             </li>
           ))}
         </ol>
+        <ContactHighlight id="rollout-contact-title" title="Plan your school’s rollout"
+          text="Tell us where to reach you and we’ll walk your team through setup, card issuance, and pickup." />
+      </section>
+
+      <section id="schools" className="campus-feature campus-feature-inverse campus-feature-with-contact campus-section" aria-labelledby="schools-title">
+        <div className="campus-feature-copy">
+          <p className="eyebrow"><ShieldCheck size={18} aria-hidden /> Gate verification</p>
+          <h2 id="schools-title">Know who’s at the gate.</h2>
+          <p>Guards can compare the student’s photo and details and see whether the card is active, awaiting pickup, expired, or revoked. School Admins can review each check in their verification log.</p>
+        </div>
+        <div className="campus-feature-photo campus-staff-photo">
+          <Image src="/campus/staff.webp" alt="Campus staff checking a student ID at a school entrance"
+            fill sizes="(max-width: 760px) 100vw, (max-width: 1320px) 50vw, 635px" />
+        </div>
+        <ContactHighlight id="gate-contact-title" title="Request a gate verification demo"
+          text="See how NFC taps and manual UID checks would work at your school’s entrances." />
       </section>
 
       <section id="students" className="campus-feature campus-section" aria-labelledby="students-title">
@@ -59,27 +88,13 @@ export default function Home() {
             fill sizes="(max-width: 760px) 100vw, (max-width: 1320px) 50vw, 635px" />
         </div>
         <div className="campus-feature-copy">
-          <p className="eyebrow"><BookOpen size={17} aria-hidden /> For students</p>
-          <h2 id="students-title">Know where your card stands.</h2>
+          <p className="eyebrow"><BookOpen size={17} aria-hidden /> Student experience</p>
+          <h2 id="students-title">Give students their own portal.</h2>
           <ul className="campus-checklist">
-            <li><CircleCheck aria-hidden /> Save your application and review your card preview.</li>
-            <li><CircleCheck aria-hidden /> Check payment, printing, and pickup from your account.</li>
-            <li><CircleCheck aria-hidden /> Request a replacement if your card is lost or damaged.</li>
+            <li><CircleCheck aria-hidden /> Collect applications through your school’s registration link.</li>
+            <li><CircleCheck aria-hidden /> Let students preview their ID and track payment and pickup.</li>
+            <li><CircleCheck aria-hidden /> Give students a place to request replacement cards.</li>
           </ul>
-          <Link className="button button-outline" href="/portals?mode=signin">Open student portal</Link>
-        </div>
-      </section>
-
-      <section id="schools" className="campus-feature campus-feature-inverse campus-section" aria-labelledby="schools-title">
-        <div className="campus-feature-copy">
-          <p className="eyebrow"><ShieldCheck size={18} aria-hidden /> For schools</p>
-          <h2 id="schools-title">Manage cards from printing to entry.</h2>
-          <p>School teams can manage card designs and printing, activate cards at pickup, and verify cards at the gate by NFC or manual UID.</p>
-          <Link className="button button-primary" href="/portals?mode=staff">Staff sign-in</Link>
-        </div>
-        <div className="campus-feature-photo campus-staff-photo">
-          <Image src="/campus/staff.webp" alt="Campus staff checking a student ID at a school entrance"
-            fill sizes="(max-width: 760px) 100vw, (max-width: 1320px) 50vw, 635px" />
         </div>
       </section>
 
@@ -97,12 +112,16 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="campus-next" aria-labelledby="next-title">
-        <div>
-          <h2 id="next-title">Ready to apply?</h2>
-          <p>Open your school’s portal to start or continue your application.</p>
+      <section id="contact" className="campus-contact campus-section" aria-labelledby="contact-title">
+        <div className="campus-contact-copy">
+          <p className="eyebrow">Contact</p>
+          <h2 id="contact-title">Bring Campus ID to your school.</h2>
+          <p>Request a walkthrough of NFC verification, card issuance, and school setup. We’ll follow up with you by email.</p>
         </div>
-        <Link className="button campus-button-lime" href="/portals">Find your school</Link>
+        <div className="campus-contact-card">
+          <h3 id="main-contact-form-title">Tell us about your school</h3>
+          <SchoolContactForm labelledBy="main-contact-form-title" />
+        </div>
       </section>
     </Portal>
   );
