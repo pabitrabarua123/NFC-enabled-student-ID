@@ -1,4 +1,4 @@
-import { BookOpen, CircleCheck, ClipboardList, IdCard, Plus, ScanLine, School, ShieldCheck } from "lucide-react";
+import { BookOpen, Check, CircleCheck, ClipboardList, IdCard, Plus, ScanLine, School, Send, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Portal } from "@/components/shell";
@@ -26,7 +26,7 @@ function ContactHighlight({ id, title, text }: { id: string; title: string; text
         <h3 id={id}>{title}</h3>
         <p>{text}</p>
       </div>
-      <SchoolContactForm compact labelledBy={id} />
+      <SchoolContactForm variant="compact" labelledBy={id} />
     </aside>
   );
 }
@@ -78,8 +78,21 @@ export default function Home() {
           <Image src="/campus/staff.webp" alt="Campus staff checking a student ID at a school entrance"
             fill sizes="(max-width: 760px) 100vw, (max-width: 1320px) 50vw, 635px" />
         </div>
-        <ContactHighlight id="gate-contact-title" title="Request a gate verification demo"
-          text="See how NFC taps and manual UID checks would work at your school’s entrances." />
+        <aside className="gate-demo campus-section" id="gate-demo" aria-labelledby="gate-contact-title">
+          <div className="gate-demo-intro">
+            <span className="gate-demo-mark"><Send size={25} aria-hidden="true" /></span>
+            <h3 id="gate-contact-title">Request a Gate<br />Verification Demo</h3>
+            <p>See how our gate verification solution works in a quick, personalized demo.</p>
+            <ul>
+              <li><Check aria-hidden="true" />Live walkthrough</li>
+              <li><Check aria-hidden="true" />Key features &amp; use cases</li>
+              <li><Check aria-hidden="true" />Answers to your questions</li>
+            </ul>
+          </div>
+          <div className="gate-demo-panel">
+            <SchoolContactForm variant="gate-demo" labelledBy="gate-contact-title" />
+          </div>
+        </aside>
       </section>
 
       <section id="students" className="campus-feature campus-section" aria-labelledby="students-title">

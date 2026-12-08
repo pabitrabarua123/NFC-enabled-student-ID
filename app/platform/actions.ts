@@ -9,6 +9,7 @@ import { parseCardFee } from "@/lib/card-fee";
 import { updateCardIssuance } from "@/lib/card-issuance";
 import { db } from "@/lib/db";
 import { appUrl } from "@/lib/env";
+import { prepareInquiryInvitation } from "@/lib/inquiry-onboarding";
 import { claimPlatformAdmin, requirePlatformAdmin } from "@/lib/platform-admin";
 import { reviewCardReplacement } from "@/lib/replacements";
 import { inviteStaffAccount } from "@/lib/school-staff";
@@ -128,14 +129,33 @@ export async function inviteSchoolAdmin(slug: string, _state: State, form: FormD
   return sendSchoolAdminInvite(slug, address.data, account.id);
 }
 
-export async function inviteInquiryContact(id: string, _state: State, form: FormData): Promise<State> {
+export async function inviteInquiryContact(id: string): Promise<State> {
   const { account } = await requirePlatformAdmin();
-  const slug = schoolSlug.safeParse(form.get("school"));
-  if (!slug.success) return { error: "Choose the school to send the invitation for." };
   if (!z.uuid().safeParse(id).success) notFound();
-  const contact = await db().schoolInquiry.findUnique({ where: { id }, select: { email: true } });
-  if (!contact) notFound();
-  return sendSchoolAdminInvite(slug.data, contact.email, account.id);
+
+  let prepared;
+  try {
+    prepared = await prepareInquiryInvitation(id, account.id);
+  } catch (error) {
+    console.error("School inquiry setup failed", error instanceof Error ? error.name : "Error");
+    return { error: "School setup couldn’t be completed. Please try again." };
+  }
+  if (!prepared) notFound();
+  if (!prepared.invitation) return prepared;
+
+  const { schoolSlug: slug, email: address, leaseUntil } = prepared.invitation;
+  try {
+    return await sendSchoolAdminInvite(slug, address, account.id);
+  } catch (error) {
+    console.error("School inquiry invitation failed", error instanceof Error ? error.name : "Error");
+    return { error: "The school is ready. Try sending the invitation again." };
+  } finally {
+    await db().schoolInquiry.updateMany({
+      where: { id, invitationLeaseUntil: leaseUntil }, data: { invitationLeaseUntil: null },
+    }).catch(() => console.error("Could not clear the school invitation claim"));
+    revalidatePath(`/platform/inquiries/${id}`);
+    revalidatePath("/platform/schools");
+  }
 }
 
 async function sendSchoolAdminInvite(slug: string, address: string, actorUserId: string): Promise<State> {

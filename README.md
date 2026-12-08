@@ -196,7 +196,7 @@ A School Admin invites guards from **Staff** and reviews checks in **Verificatio
 
 The homepage contact form saves the school name, contact name, work email, and optional note. Requests from the same email and school name are kept as one inquiry.
 
-Apply the latest migration with `npm run db:migrate`. Sign in as a Super Admin and open **School inquiries** to read requests. Open an inquiry to follow up by email or choose an active school and send a School Admin invitation. Create the school first if needed.
+Apply the latest migration with `npm run db:migrate`. Sign in as a Super Admin, open **School inquiries**, and choose **Send invitation** on a request. Campus ID sets up the school from the submitted name, assigns a unique registration slug, and sends the School Admin invitation. The school starts with a USD 5.00 card fee, a General department, and a published starter card design. The created school is linked on the inquiry so you can change those settings or retry email delivery if needed.
 
 ## Checks
 

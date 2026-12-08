@@ -4,17 +4,27 @@ import { z } from "zod";
 import { InquiryInviteForm } from "@/components/platform/inquiry-invite-form";
 import { PlatformShell } from "@/components/platform/shell";
 import { db } from "@/lib/db";
+import { schoolOnboardingDefaults } from "@/lib/inquiry-onboarding";
 import { requirePlatformAdmin } from "@/lib/platform-admin";
+import { formatFee } from "@/lib/validation";
 
 export default async function SchoolInquiry({ params }: { params: Promise<{ id: string }> }) {
   await requirePlatformAdmin();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [inquiry, schools] = await Promise.all([
-    db().schoolInquiry.findUnique({ where: { id } }),
-    db().school.findMany({ where: { active: true }, orderBy: [{ name: "asc" }, { slug: "asc" }], select: { slug: true, name: true } }),
-  ]);
+  const inquiry = await db().schoolInquiry.findUnique({
+    where: { id },
+    include: { school: { select: { id: true, slug: true, name: true, active: true, feeAmount: true, feeCurrency: true } } },
+  });
   if (!inquiry) notFound();
+
+  const { school } = inquiry;
+  const membership = school ? await db().staffMembership.findUnique({
+    where: { schoolId_email: { schoolId: school.id, email: inquiry.email.toLowerCase() } },
+    select: { role: true, invitedAt: true },
+  }) : null;
+  const invitedAt = membership?.role === "SCHOOL_ADMIN" ? membership.invitedAt : null;
+  const defaults = schoolOnboardingDefaults;
 
   return (
     <PlatformShell tab="/platform/inquiries">
@@ -34,9 +44,20 @@ export default async function SchoolInquiry({ params }: { params: Promise<{ id: 
         </section>
         <section className="panel form-panel min-w-0">
           <h2>Invite this contact</h2>
-          <p>Choose an active school to invite this contact as a School Admin.</p>
-          {schools.length > 0 && <InquiryInviteForm id={id} schools={schools} />}
-          <Link className="back-link mt-4 inline-block" href={`/platform/new-school?inquiry=${id}`}>Create a school first</Link>
+          {school ? (
+            <dl className="details-list">
+              <div><dt>School</dt><dd><Link className="back-link" href={`/platform/schools/${school.slug}`}>{school.name}</Link></dd></div>
+              <div><dt>Registration slug</dt><dd>{school.slug}</dd></div>
+              <div><dt>Card fee</dt><dd>{formatFee(school.feeAmount, school.feeCurrency)}</dd></div>
+            </dl>
+          ) : (
+            <p>Sending the School Admin invitation also sets up the school with a registration link, a {formatFee(defaults.feeAmount, defaults.feeCurrency)} card fee, the {defaults.department} department, and a starter card design.</p>
+          )}
+          {invitedAt
+            ? <p className="notice" role="status">Invitation sent on {invitedAt.toISOString().slice(0, 10)} (UTC).</p>
+            : school?.active === false
+              ? <p className="notice notice-error">Enable the school in its settings to send the invitation.</p>
+              : <InquiryInviteForm id={id} schoolCreated={Boolean(school)} />}
         </section>
       </div>
     </PlatformShell>
